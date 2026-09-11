@@ -1,0 +1,21 @@
+# Historical delivery ZIPs are local source material, never release uploads.
+*.zip
+_盘点/
+.DS_Store
+__pycache__/
+source-report/
+dist/
+# Separate local publication trees; publish from their own directory.
+/github/
+/HF-dataset/
+
+# Locally restored dataset and execution output stay out of the code repository.
+/tasks/
+/jobs/
+/runs/
+# Keep local credentials out; documented templates may be committed.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
