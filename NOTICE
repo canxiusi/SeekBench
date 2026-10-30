@@ -1,0 +1,4 @@
+SeekBench
+Copyright 2026 SeekBench Contributors
+
+The task similarity checker and Docker build retry helper are adapted from Terminal-Bench-Science, commit 48c413db, under Apache-2.0. The source and modification notices accompany those files.
