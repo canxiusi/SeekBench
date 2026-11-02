@@ -1,0 +1,44 @@
+# 构建步骤 apt-get install 装入的每个包的确切版本（Debian 12 / bookworm）。取自对同一基础镜像
+# node:20-slim@sha256:2cf067cf… 实际执行 apt-get install curl python3 python3-pip ca-certificates 后
+# 与基础镜像的"已安装包集合"之差（dpkg-query 状态为 ii 的包；不用 dpkg.log）。基础镜像已安装的包一个都没有被升级。
+# Dockerfile 把这些包全部按确切版本列进 apt-get install，装完逐个核对，不一致即构建失败。
+ca-certificates=20250419~deb12u2
+curl=7.88.1-10+deb12u15
+libbrotli1=1.0.9-2+deb12u1
+libcurl4=7.88.1-10+deb12u15
+libexpat1=2.5.0-1+deb12u5
+libgssapi-krb5-2=1.20.1-2+deb12u5
+libk5crypto3=1.20.1-2+deb12u5
+libkeyutils1=1.6.3-2
+libkrb5-3=1.20.1-2+deb12u5
+libkrb5support0=1.20.1-2+deb12u5
+libldap-2.5-0=2.5.13+dfsg-5
+libncursesw6=6.4-4
+libnghttp2-14=1.52.0-1+deb12u3
+libnsl2=1.3.0-2
+libpsl5=0.21.2-1
+libpython3-stdlib=3.11.2-1+b1
+libpython3.11-minimal=3.11.2-6+deb12u9
+libpython3.11-stdlib=3.11.2-6+deb12u9
+libreadline8=8.2-1.3
+librtmp1=2.4+20151223.gitfa8646d.1-2+b2
+libsasl2-2=2.1.28+dfsg-10+deb12u1
+libsasl2-modules-db=2.1.28+dfsg-10+deb12u1
+libsqlite3-0=3.40.1-2+deb12u2
+libssh2-1=1.10.0-3+deb12u1
+libssl3=3.0.22-1~deb12u2
+libtirpc-common=1.3.3+ds-1
+libtirpc3=1.3.3+ds-1
+media-types=10.0.0
+openssl=3.0.22-1~deb12u2
+python3-distutils=3.11.2-3
+python3-lib2to3=3.11.2-3
+python3-minimal=3.11.2-1+b1
+python3-pip=23.0.1+dfsg-1
+python3-pkg-resources=66.1.1-1+deb12u2
+python3-setuptools=66.1.1-1+deb12u2
+python3-wheel=0.38.4-2
+python3.11-minimal=3.11.2-6+deb12u9
+python3.11=3.11.2-6+deb12u9
+python3=3.11.2-1+b1
+readline-common=8.2-1.3
