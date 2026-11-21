@@ -1,0 +1,5 @@
+# Tinker 后端训练循环的依赖（训练循环本身不需要 GPU：uv pip install --torch-backend cpu -r train/tinker/requirements.txt）
+# 版本为 2026-11-02 dry-run 实测通过的组合
+tinker==0.36.0
+tinker-cookbook @ git+https://github.com/thinking-machines-lab/tinker-cookbook.git@6daabe0838736557f0e802020b710073eb340287
+matplotlib>=3.8
