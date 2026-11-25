@@ -1,0 +1,2 @@
+# Runtime verifier tooling must be baked into the verifier image.
+check-verifier-tooling-baked

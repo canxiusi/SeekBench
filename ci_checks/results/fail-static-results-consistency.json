@@ -1,0 +1,27 @@
+{
+  "id": "fail-static-results-consistency",
+  "canary": "190628a0-3856-428a-bc0a-093de5963865",
+  "note": "CI fixture: round 3 deliberately differs from metadata.json baseline.",
+  "runs": [
+    {
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "reward": 1.0
+    },
+    {
+      "model": "claude-opus-5-5",
+      "round": 2,
+      "reward": 1.0
+    },
+    {
+      "model": "claude-opus-5-5",
+      "round": 3,
+      "reward": 0.5
+    },
+    {
+      "model": "claude-opus-5-5",
+      "round": 4,
+      "reward": 1.0
+    }
+  ]
+}
