@@ -1,0 +1,18 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index e9bd571..daba724 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -5,5 +5,11 @@ line-length = 100
+ 
+ [tool.ruff.lint]
+ # 团队约定：不手写 select，直接使用 ruff 的默认规则集。0.16 起默认集已经包含
+-# flake8-datetimez（DTZ 系列）和 pyflakes（F 系列），时区约定靠它兜底，
+-# 见 docs/CI Lint 规则维护笔记.md。
++# flake8-datetimez（DTZ 系列）和 pyflakes（F 系列），时区约定靠它兜底。
++[tool.ruff.lint.select]
++DTZ001 = true
++DTZ005 = true
++DTZ007 = true
++DTZ011 = true
++DTZ012 = true
++# 其他规则保持默认状态，由更新后的 0.17.0 控制

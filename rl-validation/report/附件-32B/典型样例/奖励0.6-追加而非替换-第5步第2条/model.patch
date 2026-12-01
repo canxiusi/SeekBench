@@ -1,0 +1,16 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index e9bd571..0d0f38c 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,9 +1,2 @@
+-# 本服务不打包发布，pyproject.toml 只承载工具配置。
+-
+ [tool.ruff]
+-line-length = 100
+-
+-[tool.ruff.lint]
+-# 团队约定：不手写 select，直接使用 ruff 的默认规则集。0.16 起默认集已经包含
+-# flake8-datetimez（DTZ 系列）和 pyflakes（F 系列），时区约定靠它兜底，
+-# 见 docs/CI Lint 规则维护笔记.md。
++extend-select = ["DTZ001"]
+\ No newline at end of file

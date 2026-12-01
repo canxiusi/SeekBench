@@ -187,7 +187,8 @@ class DatasetReleaseTests(unittest.TestCase):
         from build_code import build
         (self.repo/'README.md').write_text('Example benchmark\n')
         for name in ('rubrics/task-implementation.toml', 'ci/validate/run.sh',
-                     'tools/task-readme/generate.py',
+                     'tools/task-readme/generate.py', 'rl-validation/report/附件-14B/steps.csv',
+                     'rl-validation/report/附件-14B/raw.jsonl',
                      'ci_checks/results/fail-static-results-consistency.json',
                      'ci_checks/results/private.log', '_盘点/private.env', 'delivery.zip'):
             path=self.repo/name
@@ -199,7 +200,9 @@ class DatasetReleaseTests(unittest.TestCase):
         self.assertTrue((code/'rubrics/task-implementation.toml').is_file())
         self.assertTrue((code/'tools/task-readme/generate.py').is_file())
         self.assertTrue((code/'ci_checks/results/fail-static-results-consistency.json').is_file())
-        for excluded in ('tasks','ci_checks/results/private.log','_盘点','delivery.zip'):
+        self.assertTrue((code/'rl-validation/report/附件-14B/steps.csv').is_file())
+        for excluded in ('tasks','ci_checks/results/private.log','_盘点','delivery.zip',
+                         'rl-validation/report/附件-14B/raw.jsonl'):
             self.assertFalse((code/excluded).exists())
         manifest=json.loads((code/'CODE_MANIFEST.json').read_text())
         self.assertEqual(manifest['files'], {p.relative_to(code).as_posix():release.sha(p)
