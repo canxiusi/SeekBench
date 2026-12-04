@@ -1,0 +1,7 @@
+{
+  "id": "steam-reviews-service-input-json",
+  "canary": "190628a0-3856-428a-bc0a-093de5963865",
+  "runs": [],
+  "summary": {},
+  "note": "交付前未跑模型自检，无逐轮成绩。"
+}
