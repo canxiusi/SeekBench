@@ -1,0 +1,23 @@
+name: Prepare pinned benchmark dataset
+description: Restore a code-only checkout from its immutable HF dataset commit
+inputs:
+  repository-directory:
+    description: Checkout to populate and verify
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DATASET_REPO: ${{ inputs.repository-directory }}
+      run: |
+        DATASET_PYTHON=python3
+        if [ -f "$DATASET_REPO/dataset-requirement.json" ] && [ ! -d "$DATASET_REPO/tasks" ]; then
+          DATASET_VENV=$(mktemp -d "$RUNNER_TEMP/wsb-dataset.XXXXXX")
+          trap 'rm -rf "$DATASET_VENV"' EXIT
+          python3 -m venv "$DATASET_VENV"
+          DATASET_PYTHON="$DATASET_VENV/bin/python"
+          "$DATASET_PYTHON" -m pip install --disable-pip-version-check 'huggingface-hub==1.3.5'
+        fi
+        "$DATASET_PYTHON" -B "$GITHUB_ACTION_PATH/../../../ci/release/ensure_dataset.py" \
+          --repo "$DATASET_REPO" --download
