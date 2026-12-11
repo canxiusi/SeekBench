@@ -1,4 +1,56 @@
 SeekBench
 Copyright 2026 SeekBench Contributors
 
-The task similarity checker and Docker build retry helper are adapted from Terminal-Bench-Science, commit 48c413db, under Apache-2.0. The source and modification notices accompany those files.
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Third-party texts and software bundled in individual tasks keep their own
+licenses; see LICENSES.md and each task's SOURCES.md.
+
+-------------------------------------------------------------------------------
+Terminal-Bench-Science and harbor-framework/benchmark-template
+-------------------------------------------------------------------------------
+
+The continuous-integration and review tooling of this repository is adapted
+from Terminal-Bench-Science
+  https://github.com/harbor-framework/terminal-bench-science
+(commit 48c413db), which in turn builds on the Harbor benchmark template
+  https://github.com/harbor-framework/benchmark-template
+Both are licensed under the Apache License, Version 2.0.
+Copyright (c) Terminal-Bench-Science / harbor-framework benchmark-template
+authors.
+
+Files adapted from Terminal-Bench-Science (each keeps the Apache-2.0 notice
+and states that it was modified for SeekBench):
+
+  ci_checks/check-canary.sh
+  ci_checks/check-compose-host-binds.sh
+  ci_checks/check-dockerfile-platform.sh
+  ci_checks/check-dockerfile-references.sh
+  ci_checks/check-nproc.sh
+  ci_checks/check-pip-pinning.sh
+  ci_checks/check-separate-verifier.sh
+  ci_checks/check-task-slug.sh
+  ci_checks/check-test-sh-sanity.sh
+  ci_checks/check-trial-network-fetch.sh
+  ci/validate/check_similarity.py          (from ci_checks/check-similarity.py)
+  ci/lib/retry_docker_build.py             (from .github/scripts/retry_docker_build.py)
+  rubrics/task-proposal.md
+  rubrics/task-implementation.toml
+  rubrics/trial-analysis.toml
+  rubrics/cheat-analysis.toml
+  .github/hack-trial-prompt.md
+
+Files whose structure or approach follows Terminal-Bench-Science (written
+anew for this benchmark):
+
+  ci_checks/check-reward-format.py         (AST approach of check-binary-reward.py)
+  ci_checks/run_all.sh, ci_checks/test-tasks/run_regression.sh
+                                           (check contract and fail-static fixtures)
+  .github/workflows/static-checks.yml, static-checks-sweep.yml, ci-regression.yml
+  .github/workflows/validate.yml           (validate-task.yml)
+  .github/workflows/run-trials.yml, run-cheat-trials.yml, review.yml
+  .github/llm-config.yml
+  TASK_REVIEW_AUTOMATION.md, CONTRIBUTING.md, REVIEWING.md, SECURITY.md,
+  task-template.toml, task-readme-template.md, docs/paid-gates.md
+
+Harbor (https://github.com/laude-institute/harbor) is the task format and
+runner used by this benchmark; it is not redistributed here.
