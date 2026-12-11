@@ -2,7 +2,11 @@
   "schema": 1,
   "files": {
     ".github/actions/prepare-dataset/action.yml": "75b36069a0f83129b1d7d153a416a7c993ca989d4d41445585ef8ee3ed364786",
+    ".github/llm-config.yml": "c60c9ada7f263d608a28fa597ab04db72ab3c8aa96ba671dfe93eaa6d9d69dff",
     ".github/workflows/ci-regression.yml": "fb4e0619c74cab487f44931fd547b25a810bf6bb1fa9ce9a121a40f5aadbe71a",
+    ".github/workflows/review.yml": "384c51ad2d7e34eb0a8d17e4d85e58d0dc36e6a2c6817a363b6715bb0db7d759",
+    ".github/workflows/rubric-regression.yml": "462ed8802fd25d0becf53c83bc0187959570fe7b7e3c6e78a1a1f6f15fb3a233",
+    ".github/workflows/source-reachability.yml": "313a5ac53f3c8cb51e01ce701062c2d6c608f378d74ed5a3badb425997e4ae83",
     ".gitignore": "7d2f123e332696d8b0822b2f132b268c22eaf9bd332c4925b9603eaed0011a60",
     "CANARY": "f020aca07352c82288de89ac13bc615939e38393b4a6ebc288e5d1efda2d4187",
     "CITATION.cff": "3cb3129baeed1cac1120d91658d7ab7e2118f6394a1a400aaf8c656996e2811d",
@@ -10,8 +14,8 @@
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "LICENSES.md": "f5c2318f549873dc153ed7f7f7363fdba94056eb9d21b32480cc10538a5aa7ee",
     "NOTICE": "783f4636b0d48d5e2370f6386d494a7a68dfe9728ab6f0749fd33cf9c7e63313",
-    "README.md": "fea255f20ae63a3cdb0c7c1fb26ffeb36ad3d742a2cece1afda15f7d687d81d8",
-    "README.zh.md": "6f4092b35287dd2b1f6744b33b0b5854a1f63a1d769458b854e1a2c055fbeea3",
+    "README.md": "5eccb50a712702876b12673c5b60f67bad54e4cf085df71349a5a11e4853bd33",
+    "README.zh.md": "7441f5d47a3cf01d3735a5794f7b0a1f146e152daf206947348c6a4de6f49486",
     "SECURITY.md": "cfc1a7cc121265b791c3bcefec5164768742d9115f706fc26a3a51c1eb108bc6",
     "ci/artifacts/export.py": "a4ee7e07b5a2c871a484d2851f78b2fdeb09e70bf94f63d3d40ecbb4eb38a47a",
     "ci/lib/cilib.py": "dea6b3982ed0ac1b3f3dbcb7b2d94ca124a061f49fffa0e4e894f075e63eef92",
@@ -42,9 +46,12 @@
     "ci/tests/test_dataset_release.py": "37c2a39ba65e920e24fa8340aa9d026bea857ed2d66c45cd6ea69cc66e58d126",
     "ci/tests/test_instruction_references.py": "cb13642eccf4aabe20d6ff901e371bdb4a79501b5bc7d3795bda302f5bfe49db",
     "ci/tests/test_resource_fields.py": "6335fcd4914d9c52953e2ae1af609e1890a357acb997323caeb9116072620bf7",
+    "ci/tests/test_rubric_regression.py": "b2c07dbf19e25accf5c871af53e2fb587f8866fed205b4fbf2956a3f21fce593",
     "ci/tests/test_rubric_results.py": "1f6f75f06018dab3b1428bf7086b694f52f5f129d4af611cf7a878fc9f42e45f",
+    "ci/tests/test_rubric_schema.py": "0514583cd8e4b738a72495f63299fb7aae447dbdb66b4c3c5c14b6258d15cc1e",
     "ci/tests/test_search_proxy.py": "134c55be7c15efa036e151471bc8e21ffb5eff909c6c5a8d41a8aa461d59f366",
     "ci/tests/test_static_extensions.py": "1701f47d0d5fc2648dd1442cb8e022e3675c9f72779068be21c382ca71a4186e",
+    "ci/tests/test_static_sweep_inputs.py": "a03767d17ebcb44ad259bbf19b781e4efb7b14f9e1d35fbac4afe8990de6d0aa",
     "ci/tests/test_task_readme.py": "57e0189c5d740052821053f2001085ad66d331eb43e9d33ca3736816fa4b42b0",
     "ci/tests/test_task_structure.py": "08a38601ee4fe06f9350efb875d88638205b838613b9f81ff9fb7c5138b3c1f0",
     "ci/tests/test_verifier_tooling_baked.py": "6120a34b1f364882cb341caf985928dba79148c27d62da2c06b94ec65c4df899",
@@ -686,8 +693,9 @@
     "docs/assets/workflow.en.svg": "ee63810f408f450a2b953f1daa13e9841c75485a0c0103afada49b7029acd354",
     "docs/assets/workflow.zh.svg": "58d0f74794e336974ad697b85693c7b4b75b4f06954340eb46e1d8b99c2e4016",
     "docs/authoring-lessons.md": "7ead3eb65eec99b44fd8b5a67d4daa00a7e2c9d16f23ea4e0b0b750203c835bc",
-    "docs/data-publishing.md": "f0ea67329b6450a6a6ecfd10ace3bee12f2412b9e186ab1887e2b9530353af12",
+    "docs/data-publishing.md": "8883d21d5dc135b96145f634a97cbf5303fea5ff25f1cb59d56d36133444b193",
     "docs/dataset-lifecycle.md": "3b8ad746bfcf61b9752a272fa6a40f15ef575b42174a285b2ea646b7fffe1d64",
+    "docs/rubric-regression.md": "cf78d632616d157c245c56ea334a31e6b8806995e9c58a174bef358cd5c5208d",
     "docs/source-reachability.md": "4f3dc5259ce436c0f7d23d0ad8091eebc812d6276f5cec71449c4738de737a83",
     "docs/source-search.md": "0fb4184a874d25911c1a32f2ea87a7c49548830580518636ec23739248048770",
     "docs/task-format.md": "937ec9cd99767188041f6da872a953ece4e93c2ac9cbb57bf979e9f8e8a757e3",
@@ -841,5 +849,5 @@
     "tools/task-readme/README.md": "ae6803b9b92b2cf2d45445d8616825df73e492c1c5a4f9484f9980d14ed61bfd",
     "tools/task-readme/generate.py": "aa489fbe2ceaa116e49587708c439186ab0ff901c8d44bd2a00386bfa41a0ec6"
   },
-  "content_sha256": "f0d50b120371ccaf592d3c58540e35b3b70a2c9f18fe7686f1fb546ff0e2f448"
+  "content_sha256": "75460557ded6eb1a90bfe9d234b38e7cb9ff2360a902f97076454dd855cc2bd9"
 }

@@ -38,3 +38,4 @@ Use the [dataset lifecycle protocol](dataset-lifecycle.md) for fixed releases, r
 
 These preparation commands make no network uploads, create no remote repository and do not require account credentials. Actual publication is a separate action against a specified repository using an account with write permission. Never put a token in the release tree or command-line arguments.
 
+The manual source and review workflows require a Hugging Face token scoped to reading this dataset, configured as the GitHub Actions secret `SEEKBENCH_DATASET_READ_TOKEN`. Review execution also requires its configured model provider credentials. The regular fixture regression runs without these credentials.

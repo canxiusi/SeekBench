@@ -1,0 +1,261 @@
+# Paid gate: LLM task review with `harbor check -r rubrics/task-implementation.toml`.
+#
+# Adapted from terminal-bench-science .github/workflows/review.yml (Apache-2.0,
+# commit 48c413db). Modified for SeekBench: manual dispatch only (no PR
+# trigger, no review-request automation, no sticky comments), budget check
+# before any paid call, our rubric with {{TASK_SLUG}} injected per task.
+#
+# Cost: calls a paid judge model once per task. Never runs on push,
+# pull_request or comments. See docs/paid-gates.md.
+
+name: "Paid gate: task review"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Task ids, comma or space separated (or 'all')"
+        required: true
+        type: string
+      env:
+        description: "Harbor environment backend for the judge agent"
+        required: false
+        type: string
+        default: docker
+      runner_labels:
+        description: "JSON list of runner labels (Docker required)"
+        required: false
+        type: string
+        default: '["ubuntu-latest"]'
+      spend_cap_usd:
+        description: "Your spend cap for this dispatch in USD; the run is refused if the estimate exceeds it"
+        required: true
+        type: string
+      dry_run:
+        description: "Only compute the plan and the cost estimate; start nothing"
+        required: false
+        type: boolean
+        default: true
+      upload_full_output:
+        description: "Also upload the judge's full traces; readable by any signed-in user on public repositories"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    name: Plan and budget check
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.plan.outputs.ok }}
+      plan: ${{ steps.plan.outputs.plan }}
+      environment: ${{ steps.plan.outputs.environment }}
+      review_secret: ${{ steps.plan.outputs.review_secret }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/prepare-dataset
+        env:
+          HF_TOKEN: ${{ secrets.SEEKBENCH_DATASET_READ_TOKEN }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Compute plan and refuse if over budget
+        id: plan
+        env:
+          IN_TASKS: ${{ inputs.tasks }}
+          IN_ENV: ${{ inputs.env }}
+          IN_CAP: ${{ inputs.spend_cap_usd }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          cat > "$RUNNER_TEMP/plan.py" <<'PY'
+          import json, math, os, pathlib, re, sys
+          import yaml
+
+          cfg = yaml.safe_load(pathlib.Path(".github/llm-config.yml").read_text())
+          sys.path.insert(0, "ci/review")
+          from paid_preflight import validate
+          validate(cfg, "review", backend=os.environ.get("IN_ENV") or "docker")
+          review, budget = cfg["review"], cfg["budget"]
+          errors = []
+          TASK = re.compile(r"[a-z0-9][a-z0-9-]*")
+          raw = [x for x in re.split(r"[\s,]+", (os.environ.get("IN_TASKS") or "").strip()) if x]
+          if raw == ["all"]:
+              raw = sorted(p.parent.name for p in pathlib.Path("tasks").glob("*/task.toml"))
+          tasks = []
+          for t in raw:
+              if not TASK.fullmatch(t) or not (pathlib.Path("tasks") / t / "task.toml").is_file():
+                  errors.append(f"unknown task id {t!r}")
+              elif t not in tasks:
+                  tasks.append(t)
+          if not tasks:
+              errors.append("no tasks selected")
+          if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", str(review.get("api_key_secret", ""))):
+              errors.append("review.api_key_secret must be an upper-case variable name")
+          price = float(review["est_usd_per_task"])
+          maximum = float(budget["max_review_usd_per_dispatch"])
+          if not math.isfinite(price) or price <= 0 or not math.isfinite(maximum) or maximum <= 0:
+              errors.append("review price and budget maximum must be finite and positive")
+          est = round(len(tasks) * price, 2)
+          try:
+              cap = float(os.environ.get("IN_CAP") or "nan")
+          except ValueError:
+              cap = float("nan")
+          if not math.isfinite(cap) or not cap > 0:
+              errors.append("spend_cap_usd must be a positive number")
+          if len(tasks) > int(budget["max_review_tasks_per_dispatch"]):
+              errors.append(f"{len(tasks)} tasks exceed budget.max_review_tasks_per_dispatch")
+          if est > float(budget["max_review_usd_per_dispatch"]):
+              errors.append(f"estimate ${est} exceeds budget.max_review_usd_per_dispatch")
+          if cap > float(budget["max_review_usd_per_dispatch"]):
+              errors.append("spend_cap_usd exceeds budget.max_review_usd_per_dispatch")
+          if cap > 0 and est > cap:
+              errors.append(f"estimate ${est} exceeds spend_cap_usd={cap}")
+          plan = {"tasks": tasks, "est_usd": est if math.isfinite(est) else None, "env": os.environ.get("IN_ENV") or "docker",
+                  "harbor_version": str(cfg["harbor"]["version"]), "agent": review["agent"],
+                  "model": review["model"], "env_name": review["env_name"], "rubric": review["rubric"]}
+          dry = os.environ.get("IN_DRY_RUN", "true") == "true"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Task review plan\n\n")
+              f.write(f"Tasks: {len(tasks)}; judge: {review['agent']} / {review['model']}\n\n")
+              f.write(f"**Estimated total: USD {est:.2f}**; spend cap: {os.environ.get('IN_CAP')}; "
+                      f"config limit: USD {budget['max_review_usd_per_dispatch']} / {budget['max_review_tasks_per_dispatch']} tasks\n\n")
+              if errors:
+                  f.write("### Refused\n\n" + "\n".join(f"- {e}" for e in errors) + "\n")
+              elif dry:
+                  f.write("Dry run: nothing was started. Re-run with dry_run unchecked to spend.\n")
+          for e in errors:
+              print(f"::error::{e}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"ok={'false' if errors else 'true'}\n")
+              f.write(f"plan={json.dumps(plan, separators=(',', ':'))}\n")
+              f.write(f"environment={cfg.get('environment', 'paid-gates')}\n")
+              f.write(f"review_secret={review.get('api_key_secret', 'UNUSED_REVIEW')}\n")
+          sys.exit(1 if errors else 0)
+          PY
+          uv run --no-project --python 3.12 --with pyyaml==6.0.2 python "$RUNNER_TEMP/plan.py"
+
+  review:
+    name: Review tasks
+    needs: plan
+    if: needs.plan.outputs.ok == 'true' && !inputs.dry_run
+    runs-on: ${{ fromJSON(inputs.runner_labels) }}
+    environment: ${{ needs.plan.outputs.environment }}
+    timeout-minutes: 360
+    env:
+      PLAN: ${{ needs.plan.outputs.plan }}
+      OUT: paid-gate-out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/prepare-dataset
+        env:
+          HF_TOKEN: ${{ secrets.SEEKBENCH_DATASET_READ_TOKEN }}
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install Harbor
+        run: |
+          HARBOR_VERSION=$(python3 -c 'import json,os; print(json.loads(os.environ["PLAN"])["harbor_version"])')
+          uv tool install --python 3.12 "harbor==${HARBOR_VERSION}"
+          harbor --version
+
+      - name: Run harbor check
+        env:
+          REVIEW_KEY: ${{ secrets[needs.plan.outputs.review_secret] }}
+        run: |
+          set -o pipefail
+          if [ -z "${REVIEW_KEY//[[:space:]]/}" ]; then
+            echo "::error::the review secret named in llm-config.yml is empty or not configured"; exit 1
+          fi
+          read -r A M E R ENVB < <(python3 -c 'import json,os; p=json.loads(os.environ["PLAN"]); print(p["agent"], p["model"], p["env_name"], p["rubric"], p["env"])')
+          export "$E=$REVIEW_KEY"
+          unset REVIEW_KEY
+          mkdir -p "$OUT/check" "$OUT/logs" "$RUNNER_TEMP/rubrics"
+          python3 -c 'import json,os; print("\n".join(json.loads(os.environ["PLAN"])["tasks"]))' | while read -r slug; do
+            # Inject the real task name: harbor check grades a staged copy whose
+            # directory name is generic. The slug is validated kebab-case.
+            rubric="$RUNNER_TEMP/rubrics/task-implementation-$slug.toml"
+            sed "s|{{TASK_SLUG}}|$slug|g" "$R" > "$rubric"
+            if grep -q '{{TASK_SLUG}}' "$rubric"; then
+              echo "::warning::rubric still contains the slug placeholder for $slug"
+            fi
+            echo "reviewing $slug"
+            harbor check -a "$A" -m "$M" -r "$rubric" -e "$ENVB" -o "$OUT/check/$slug" "tasks/$slug" \
+              > "$OUT/logs/check-$slug.log" 2>&1 < /dev/null \
+              || { echo "::error::harbor check failed for $slug"; exit 1; }
+          done
+
+      - name: Summarize
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          sys.path.insert(0, "ci/lib")
+          from rubric_results import collect, criteria_names
+          plan = json.loads(os.environ["PLAN"])
+          out = pathlib.Path(os.environ["OUT"])
+          expected = criteria_names(pathlib.Path(plan["rubric"]))
+          summary, lines, incomplete = {}, [], False
+          for t in plan["tasks"]:
+              result = collect(out / "check" / t, "check_report.json", expected, 1)
+              counts = {k: sum(v[k] for v in result["counts"].values()) for k in ("PASS", "FAIL", "NOT_APPLICABLE")}
+              failed = [k for k, v in result["counts"].items() if v["FAIL"]]
+              summary[t] = dict(result, totals=counts, failed=failed)
+              incomplete = incomplete or bool(result["errors"])
+              lines.append(f"| {t} | {result['status']} | {counts['PASS']} | {counts['FAIL']} | {counts['NOT_APPLICABLE']} | {', '.join(failed) or '-'} |")
+          out.mkdir(exist_ok=True)
+          (out / "review-summary.json").write_text(json.dumps(summary, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Task review (rubrics/task-implementation.toml)\n\n")
+              f.write("| task | measurement | PASS | FAIL | N/A | failed criteria |\n|---|---|---|---|---|---|\n")
+              f.write("\n".join(lines) + "\n\n")
+              f.write("Criterion FAILs are reviewer leads. Missing or invalid reports are measurement failures; see review-summary.json.\n")
+          if incomplete:
+              raise SystemExit("Rubric review incomplete or unmeasured")
+          PY
+
+      - name: Prepare inspected summary copies
+        id: export_summary
+        if: always()
+        env:
+          REVIEW_KEY: ${{ secrets[needs.plan.outputs.review_secret] }}
+        run: |
+          python3 -B ci/artifacts/export.py --source paid-gate-out --output public-summary \
+            --include 'review-summary.json'
+
+      - name: Prepare inspected full output copies
+        id: export_full
+        if: always() && inputs.upload_full_output
+        env:
+          REVIEW_KEY: ${{ secrets[needs.plan.outputs.review_secret] }}
+        run: |
+          python3 -B ci/artifacts/export.py --source paid-gate-out --output public-full \
+            --include 'check' --include 'logs'
+
+      - name: Upload review artifact
+        if: always() && steps.export_summary.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-summary
+          path: public-summary/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload full judge output
+        if: always() && inputs.upload_full_output && steps.export_full.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-full
+          path: public-full/
+          retention-days: 5
+          if-no-files-found: error

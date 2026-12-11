@@ -1,0 +1,65 @@
+name: "Sources: search discovery (advisory)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_queries:
+        description: "Search query cap, including control; each query makes two API calls"
+        type: number
+        required: true
+        default: 129
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-search-discovery
+  cancel-in-progress: false
+
+jobs:
+  sources:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, linux, websearch-sources]
+    timeout-minutes: 90
+    env:
+      SEARCH_PYTHON: ${{ vars.SEARCH_PYTHON }}
+      SEARCH_ADAPTER: ${{ vars.SEARCH_ADAPTER }}
+      QUERY_CAP: ${{ inputs.max_queries }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/prepare-dataset
+        env:
+          HF_TOKEN: ${{ secrets.SEEKBENCH_DATASET_READ_TOKEN }}
+      - name: Regression controls (no external network)
+        run: python3 -B -m unittest discover -s ci/sources -p 'test_*.py' -v
+      - name: Query registered sources using installed search adapter
+        run: |
+          test -n "$SEARCH_PYTHON" && test -n "$SEARCH_ADAPTER"
+          "$SEARCH_PYTHON" -B ci/sources/check_search.py --output source-report \
+            --adapter "$SEARCH_ADAPTER" --max-queries "$QUERY_CAP" --execute
+      - name: Publish observations
+        if: always()
+        run: |
+          if [ -f source-report/summary.md ]; then
+            cat source-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Search discovery was not measured: report generation failed.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Inspect exported evidence
+        id: export
+        if: always()
+        run: |
+          python3 -B ci/artifacts/export.py --source source-report --output source-export \
+            --include report.json --include summary.md --include plan.json
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.export.outcome == 'success'
+        with:
+          name: source-search-discovery
+          path: source-export/
+          if-no-files-found: warn
+          retention-days: 30

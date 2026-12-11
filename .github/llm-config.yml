@@ -1,0 +1,32 @@
+# Maintainer-dispatched task review and rubric checks.
+harbor:
+  # Reference runs used Harbor 0.24.0 (commit 2de4605). Installed with
+  # `uv tool install harbor==<version>`.
+  version: "0.24.0"
+
+# GitHub environment every paid job runs in. Configure required reviewers on it
+# (Settings -> Environments) so that a dispatch waits for a second maintainer.
+environment: paid-gates
+
+# ---------------------------------------------------------------------------
+# Spending limits. A dispatch whose estimate exceeds either limit is refused
+# before anything is started. The dispatch form also asks for a spend cap; the
+# run is refused unless estimate <= spend cap <= max_usd_per_dispatch.
+# ---------------------------------------------------------------------------
+budget:
+  max_trials_per_dispatch: 96     # tasks x agents x trials, summed over agents
+  max_usd_per_dispatch: 400       # agent trials + trial analysis
+  max_review_tasks_per_dispatch: 42
+  max_review_usd_per_dispatch: 120
+  # Estimates are per trial / per task and deliberately pessimistic (assume no
+  # prompt-cache hits). Update them from your provider's price list and from
+  # the token counts of your own runs; docs/paid-gates.md explains how.
+  search_usd_per_trial: 0.10      # two Ark API requests per search; estimate, not a hard cap
+
+review:
+  agent: claude-code
+  model: anthropic/claude-opus-5-5
+  api_key_secret: ANTHROPIC_API_KEY
+  env_name: ANTHROPIC_API_KEY
+  est_usd_per_task: 2.5
+  rubric: rubrics/task-implementation.toml

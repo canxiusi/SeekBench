@@ -249,6 +249,8 @@ python3 rl-validation/sft/summarize_rollouts.py
 
 ## 质量保证与 CI
 
+SeekBench 的部分 CI 检查脚本和任务评审规则改编自 Terminal-Bench-Science。具体文件及来源见 [NOTICE](NOTICE)。
+
 每次推送与拉取请求运行 Python 回归和静态规则测试样例。安装数据后，在代码根目录运行 `PYTHON=python3 bash ci_checks/run_all.sh` 检查完整题集。
 
 ## 许可与引用
